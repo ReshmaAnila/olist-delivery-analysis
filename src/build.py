@@ -1,6 +1,8 @@
 """Download Olist's data, build the star schema and run the analysis."""
 import sys
+import time
 from pathlib import Path
+from urllib.error import URLError
 from urllib.request import urlretrieve
 
 import duckdb
@@ -17,6 +19,18 @@ FILES = {
 STAR = ["dim_customer", "dim_product", "dim_seller", "dim_date", "fact_orders", "fact_order_items"]
 
 
+def download(url, path, tries=5):
+    """Download a file, waiting and trying again if the site is busy."""
+    for attempt in range(tries):
+        try:
+            urlretrieve(url, path)
+            return
+        except URLError:
+            if attempt == tries - 1:
+                raise
+            time.sleep(5 * 2 ** attempt)
+
+
 def run_folder(con, folder):
     for path in sorted((ROOT / "sql" / folder).glob("*.sql")):
         yield path.stem, con.execute(path.read_text(encoding="utf-8"))
@@ -27,7 +41,7 @@ def load(con):
     for table, name in FILES.items():
         path = DATA / name
         if not path.exists():
-            urlretrieve(BASE + name, path)
+            download(BASE + name, path)
         con.execute(f"CREATE TABLE {table} AS SELECT * FROM read_csv('{path}', header = true)")
 
 
