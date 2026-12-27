@@ -1,0 +1,6 @@
+delivery,reviewed_orders,average_review,one_or_two_star_pct
+On time or early,89443,4.29,9.2
+1 to 3 days late,1852,3.29,32.2
+4 to 7 days late,1748,2.11,67.6
+8 to 14 days late,1446,1.67,80.1
+More than 14 days late,1335,1.73,78.2

@@ -1,0 +1,41 @@
+// Create each one with Modelling > New measure.
+
+Orders = CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[is_valid_sale] = TRUE () )
+
+Revenue = CALCULATE ( SUM ( fact_orders[revenue] ), fact_orders[is_valid_sale] = TRUE () )
+
+Average Order Value = DIVIDE ( [Revenue], [Orders] )
+
+Delivered Orders = CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[is_delivered] = TRUE () )
+
+Late Orders = CALCULATE ( COUNTROWS ( fact_orders ), fact_orders[is_late] = TRUE () )
+
+Late % = DIVIDE ( [Late Orders], [Delivered Orders] )
+
+Average Review = AVERAGE ( fact_orders[review_score] )
+
+Review Gap When Late =
+CALCULATE ( [Average Review], fact_orders[is_late] = TRUE () )
+    - CALCULATE ( [Average Review], fact_orders[is_delivered] = TRUE (), fact_orders[is_late] = FALSE () )
+
+Revenue Last Year = CALCULATE ( [Revenue], SAMEPERIODLASTYEAR ( dim_date[date] ) )
+
+Revenue Growth % = DIVIDE ( [Revenue] - [Revenue Last Year], [Revenue Last Year] )
+
+Late % (Rolling 3 Months) =
+CALCULATE ( [Late %], DATESINPERIOD ( dim_date[date], MAX ( dim_date[date] ), -3, MONTH ) )
+
+// Use these with sellers and products. They count each order once per seller or product.
+
+Item Revenue = CALCULATE ( SUM ( fact_order_items[revenue] ), fact_order_items[is_valid_sale] = TRUE () )
+
+Seller Orders =
+CALCULATE ( DISTINCTCOUNT ( fact_order_items[order_key] ), fact_order_items[is_delivered] = TRUE () )
+
+Late From Seller =
+CALCULATE (
+    DISTINCTCOUNT ( fact_order_items[order_key] ),
+    fact_order_items[late_reason] = "Seller sent it late"
+) + 0
+
+Late From Seller % = DIVIDE ( [Late From Seller], [Seller Orders] )
